@@ -1,0 +1,44 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Sanayi.Application.Abstractions;
+using Sanayi.Application.Auth;
+using Sanayi.Domain.Entities;
+using Sanayi.Infrastructure.Persistence;
+using Sanayi.Infrastructure.Persistence.Seed;
+using Sanayi.Infrastructure.Services;
+using Sanayi.Infrastructure.Settings;
+
+namespace Sanayi.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException(
+                "Connection string 'DefaultConnection' is missing (see appsettings.Development.json).");
+
+        services.AddDbContext<SanayiDbContext>(options => options.UseSqlServer(connectionString));
+
+        services.AddSingleton<IClock, SystemClock>();
+        services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+        services.AddScoped<DbSeeder>();
+
+        // Auth
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
+        services.AddSingleton<ITokenService, TokenService>();
+        services.AddScoped<OtpService>();
+        services.AddScoped<IAuthService, AuthService>();
+
+        // No SMTP host configured -> emails are only logged. With a host -> real email through MailKit.
+        if (string.IsNullOrWhiteSpace(configuration["Smtp:Host"]))
+            services.AddSingleton<IEmailSender, LogOnlyEmailSender>();
+        else
+            services.AddSingleton<IEmailSender, MailKitEmailSender>();
+
+        return services;
+    }
+}

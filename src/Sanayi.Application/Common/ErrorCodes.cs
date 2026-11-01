@@ -1,0 +1,37 @@
+namespace Sanayi.Application.Common;
+
+/// <summary>
+/// Stable machine codes returned in ProblemDetails.code. The app maps each one to Arabic/English
+/// text from its ARB files; the API never sends UI copy.
+/// </summary>
+public static class ErrorCodes
+{
+    // Generic
+    public const string ValidationFailed = "validation_failed";
+    public const string Unauthorized = "unauthorized";
+    public const string Forbidden = "forbidden";
+    public const string NotFound = "not_found";
+    public const string ServerError = "server_error";
+
+    // Auth
+    public const string InvalidCredentials = "invalid_credentials";
+    public const string EmailTaken = "email_taken";
+    public const string EmailNotConfirmed = "email_not_confirmed";
+    public const string AccountDisabled = "account_disabled";
+    public const string InvalidRefreshToken = "invalid_refresh_token";
+    public const string EmailSendFailed = "email_send_failed";
+
+    // One-time email code (responses also carry attemptsLeft / retryAfterSeconds)
+    public const string OtpInvalid = "otp_invalid";
+    public const string OtpExpired = "otp_expired";
+    public const string OtpTooManyAttempts = "otp_too_many_attempts";
+    public const string OtpResendTooSoon = "otp_resend_too_soon";
+
+    // Workers and bookings
+    public const string WorkerNotAvailable = "worker_not_available";
+    public const string BookingInvalidTransition = "booking_invalid_transition";
+
+    // Files
+    public const string FileTooLarge = "file_too_large";
+    public const string FileTypeInvalid = "file_type_invalid";
+}
