@@ -4,6 +4,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Sanayi.Application.Abstractions;
 using Sanayi.Application.Auth;
+using Sanayi.Application.Catalog;
+using Sanayi.Application.Workers;
 using Sanayi.Domain.Entities;
 using Sanayi.Infrastructure.Persistence;
 using Sanayi.Infrastructure.Persistence.Seed;
@@ -32,6 +34,17 @@ public static class DependencyInjection
         services.AddSingleton<ITokenService, TokenService>();
         services.AddScoped<OtpService>();
         services.AddScoped<IAuthService, AuthService>();
+
+        // Catalog and workers
+        services.AddScoped<ICatalogService, CatalogService>();
+        services.AddScoped<IWorkerProfileService, WorkerProfileService>();
+
+        // Files, verification and admin review
+        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
+        services.AddScoped<IWorkerDocumentService, WorkerDocumentService>();
+        services.AddScoped<IVerificationService, VerificationService>();
+        services.AddScoped<IAdminVerificationService, AdminVerificationService>();
 
         // No SMTP host configured -> emails are only logged. With a host -> real email through MailKit.
         if (string.IsNullOrWhiteSpace(configuration["Smtp:Host"]))

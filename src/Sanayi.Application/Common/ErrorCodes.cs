@@ -27,6 +27,11 @@ public static class ErrorCodes
     public const string OtpTooManyAttempts = "otp_too_many_attempts";
     public const string OtpResendTooSoon = "otp_resend_too_soon";
 
+    // Worker profile and verification
+    public const string ProfileLocked = "profile_locked";
+    public const string VerificationIncomplete = "verification_incomplete";
+    public const string VerificationInvalidState = "verification_invalid_state";
+
     // Workers and bookings
     public const string WorkerNotAvailable = "worker_not_available";
     public const string BookingInvalidTransition = "booking_invalid_transition";
