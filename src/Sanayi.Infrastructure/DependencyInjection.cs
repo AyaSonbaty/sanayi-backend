@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Sanayi.Application.Abstractions;
 using Sanayi.Application.Auth;
+using Sanayi.Application.Bookings;
 using Sanayi.Application.Catalog;
 using Sanayi.Application.Workers;
 using Sanayi.Domain.Entities;
@@ -38,6 +39,14 @@ public static class DependencyInjection
         // Catalog and workers
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddScoped<IWorkerProfileService, WorkerProfileService>();
+
+        // Discovery, bookings and notifications
+        services.AddScoped<IDiscoveryService, DiscoveryService>();
+        services.AddScoped<IBookingService, BookingService>();
+        services.AddScoped<INotificationService, NotificationService>();
+
+        // Development helper behind POST /api/v1/dev/seed-demo (the endpoint answers 404 outside Development)
+        services.AddScoped<DemoDataSeeder>();
 
         // Files, verification and admin review
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
