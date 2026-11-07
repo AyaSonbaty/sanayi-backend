@@ -36,6 +36,11 @@ public static class ErrorCodes
     public const string WorkerNotAvailable = "worker_not_available";
     public const string BookingInvalidTransition = "booking_invalid_transition";
 
+    // Reviews
+    public const string ReviewNotAllowed = "review_not_allowed";
+    public const string ReviewAlreadyExists = "review_already_exists";
+    public const string ReviewEditExpired = "review_edit_expired";
+
     // Files
     public const string FileTooLarge = "file_too_large";
     public const string FileTypeInvalid = "file_type_invalid";

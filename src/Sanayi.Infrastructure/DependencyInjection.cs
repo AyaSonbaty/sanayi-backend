@@ -3,9 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Sanayi.Application.Abstractions;
+using Sanayi.Application.Account;
 using Sanayi.Application.Auth;
 using Sanayi.Application.Bookings;
 using Sanayi.Application.Catalog;
+using Sanayi.Application.Reviews;
 using Sanayi.Application.Workers;
 using Sanayi.Domain.Entities;
 using Sanayi.Infrastructure.Persistence;
@@ -44,6 +46,11 @@ public static class DependencyInjection
         services.AddScoped<IDiscoveryService, DiscoveryService>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<INotificationService, NotificationService>();
+
+        // Reviews, account settings and category management
+        services.AddScoped<IReviewService, ReviewService>();
+        services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IAdminCategoryService, AdminCategoryService>();
 
         // Development helper behind POST /api/v1/dev/seed-demo (the endpoint answers 404 outside Development)
         services.AddScoped<DemoDataSeeder>();

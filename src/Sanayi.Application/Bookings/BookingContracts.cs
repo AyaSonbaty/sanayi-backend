@@ -97,16 +97,22 @@ public sealed record BookingEventDto(
     string? Note,
     DateTime CreatedAt);
 
+/// <summary>
+/// The review of a booking. It can be edited until <c>EditableUntil</c> (7 days after it was sent);
+/// <c>EditDaysLeft</c> is that time left in whole days, counted by the server, 0 once it has passed.
+/// </summary>
 public sealed record BookingReviewDto(
     Guid Id,
     int Rating,
     string? Comment,
     string CustomerName,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    DateTime EditableUntil,
+    int EditDaysLeft);
 
 /// <summary>
 /// Full booking with timeline. <c>Actions</c> is what the signed-in side may do right now
-/// (accept, reject, cancel, start, complete, report, review), so the app never guesses the state machine.
+/// (accept, reject, cancel, start, complete, report, review, editReview), so the app never guesses the state machine.
 /// </summary>
 public sealed record BookingDetailDto(
     Guid Id,

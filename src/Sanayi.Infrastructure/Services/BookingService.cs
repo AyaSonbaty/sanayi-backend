@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Sanayi.Application.Abstractions;
 using Sanayi.Application.Bookings;
 using Sanayi.Application.Common;
+using Sanayi.Application.Reviews;
 using Sanayi.Domain.Entities;
 using Sanayi.Domain.Enums;
 using Sanayi.Infrastructure.Persistence;
@@ -22,8 +23,8 @@ public sealed class BookingService : IBookingService
     private const int MaxReport = 500;
     private const int MaxPageSize = 50;
 
-    private const string CustomerRole = "Customer";
-    private const string WorkerRole = "Worker";
+    private const string CustomerRole = BookingRules.CustomerRole;
+    private const string WorkerRole = BookingRules.WorkerRole;
 
     private readonly SanayiDbContext _db;
     private readonly IClock _clock;
@@ -233,7 +234,7 @@ public sealed class BookingService : IBookingService
     public async Task<BookingDetailDto> GetAsync(Guid userId, Guid bookingId, CancellationToken ct)
     {
         var booking = await LoadAsync(bookingId, track: false, ct);
-        return ToDetail(booking, RoleIn(booking, userId));
+        return ToDetail(booking, RoleIn(booking, userId), _clock.UtcNow);
     }
 
     // ------------------------------------------------------------ transitions
@@ -472,12 +473,9 @@ public sealed class BookingService : IBookingService
     };
 
     /// <summary>Phone and address are shared only while the work is on, or done. Never after a cancel or a reject.</summary>
-    private static bool IsContactVisible(BookingStatus status) =>
-        status == BookingStatus.Accepted ||
-        status == BookingStatus.InProgress ||
-        status == BookingStatus.Completed;
+    private static bool IsContactVisible(BookingStatus status) => BookingRules.IsContactVisible(status);
 
-    private static BookingDetailDto ToDetail(Booking b, string role)
+    private static BookingDetailDto ToDetail(Booking b, string role, DateTime now)
     {
         var isCustomer = role == CustomerRole;
         var visible = IsContactVisible(b.Status);
@@ -522,7 +520,9 @@ public sealed class BookingService : IBookingService
                 b.Review.Rating,
                 b.Review.Comment,
                 NameFormat.Short(b.Customer.FullName),
-                b.Review.CreatedAt);
+                b.Review.CreatedAt,
+                ReviewRules.EditableUntil(b.Review.CreatedAt),
+                ReviewRules.DaysLeft(b.Review.CreatedAt, now));
 
         return new BookingDetailDto(
             b.Id,
@@ -549,50 +549,12 @@ public sealed class BookingService : IBookingService
             cancelledByName,
             !visible,
             counterpart,
-            ActionsFor(b, role),
+            BookingRules.ActionsFor(
+                b.Status,
+                role,
+                b.Review is not null,
+                b.Review is not null && ReviewRules.CanEdit(b.Review.CreatedAt, now)),
             events,
             review);
-    }
-
-    private static IReadOnlyList<string> ActionsFor(Booking b, string role)
-    {
-        var actions = new List<string>();
-
-        if (role == CustomerRole)
-        {
-            switch (b.Status)
-            {
-                case BookingStatus.Pending:
-                case BookingStatus.Accepted:
-                    actions.Add("cancel");
-                    break;
-                case BookingStatus.InProgress:
-                    actions.Add("report");
-                    break;
-                case BookingStatus.Completed:
-                    if (b.Review is null) actions.Add("review");
-                    break;
-            }
-        }
-        else
-        {
-            switch (b.Status)
-            {
-                case BookingStatus.Pending:
-                    actions.Add("accept");
-                    actions.Add("reject");
-                    break;
-                case BookingStatus.Accepted:
-                    actions.Add("start");
-                    actions.Add("cancel");
-                    break;
-                case BookingStatus.InProgress:
-                    actions.Add("complete");
-                    actions.Add("report");
-                    break;
-            }
-        }
-
-        return actions;
     }
 }

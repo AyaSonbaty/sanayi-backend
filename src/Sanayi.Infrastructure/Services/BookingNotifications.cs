@@ -65,6 +65,12 @@ internal static class BookingNotifications
             "اكتمل الحجز",
             $"أتم {workerName} العمل. يمكنك إضافة تقييمك خلال 7 أيام.");
 
+    public static Notification ReviewReceived(
+        Guid workerId, Guid bookingId, string customerName, int rating, string description, DateTime now) =>
+        Build(workerId, NotificationType.ReviewReceived, bookingId, now,
+            "تقييم جديد",
+            $"قيّم {customerName} خدمتك «{Snippet(description)}» بـ {rating} من 5.");
+
     public static Notification ReportReceived(
         Guid adminId, Guid bookingId, string reporterName, string description, DateTime now) =>
         Build(adminId, NotificationType.ReportReceived, bookingId, now,
