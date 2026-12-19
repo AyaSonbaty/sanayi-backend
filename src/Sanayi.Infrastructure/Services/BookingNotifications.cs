@@ -8,6 +8,9 @@ internal static class NameFormat
 {
     public static string Short(string? fullName)
     {
+        // A deleted account keeps its label as is ("حساب محذوف"), not "حساب م.".
+        if (fullName == AccountDeletionRules.DeletedName) return AccountDeletionRules.DeletedName;
+
         var parts = (fullName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return string.Empty;
         if (parts.Length == 1) return parts[0];

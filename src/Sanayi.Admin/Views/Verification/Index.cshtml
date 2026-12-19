@@ -1,0 +1,97 @@
+@model QueueViewModel
+@{
+    ViewData["Title"] = "طلبات التوثيق";
+    var tabs = new[]
+    {
+        (Key: "UnderReview", Label: "قيد المراجعة"),
+        (Key: "NeedsCorrection", Label: "يلزم تعديل"),
+        (Key: "Reviewed", Label: "تمت المراجعة")
+    };
+    var pager = new PagerModel(
+        Model.PageNumber,
+        Model.TotalPages,
+        p => Url.Action("Index", "Verification", new { status = Model.Status, q = Model.Q, page = p }));
+}
+
+<div class="page-head">
+    <h1>طلبات التوثيق</h1>
+    <p>راجع ملفات الصنايعية ومستنداتهم ثم وثّق أو اطلب تعديلًا أو ارفض.</p>
+</div>
+
+<section class="panel">
+    <div class="panel-head flex-wrap gap-2">
+        <ul class="nav nav-pills tabs">
+            @foreach (var t in tabs)
+            {
+                <li class="nav-item">
+                    <a class="nav-link @(Model.Status == t.Key ? "active" : "")"
+                       asp-controller="Verification" asp-action="Index"
+                       asp-route-status="@t.Key" asp-route-q="@Model.Q">@t.Label</a>
+                </li>
+            }
+        </ul>
+
+        <form method="get" asp-controller="Verification" asp-action="Index" class="search-form">
+            <input type="hidden" name="status" value="@Model.Status" />
+            <div class="input-group">
+                <input type="search" name="q" value="@Model.Q" class="form-control" placeholder="ابحث باسم الصنايعي" maxlength="60" />
+                <button class="btn btn-outline-primary" type="submit" aria-label="بحث"><i class="bi bi-search"></i></button>
+            </div>
+        </form>
+    </div>
+
+    @if (Model.LoadError != null)
+    {
+        <div class="alert alert-danger m-3 d-flex align-items-start gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle"></i><div>@Model.LoadError</div>
+        </div>
+    }
+    else if (Model.Page.Items.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <p class="mb-0">@(string.IsNullOrWhiteSpace(Model.Q) ? "لا توجد طلبات في هذا القسم." : "لا توجد نتائج مطابقة للبحث.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>الصنايعي</th>
+                    <th>الحالة</th>
+                    <th>التخصصات</th>
+                    <th>المناطق</th>
+                    <th>تاريخ الإرسال</th>
+                    <th>تاريخ القرار</th>
+                    <th class="text-end"></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model.Page.Items)
+                {
+                    <tr>
+                        <td class="fw-semibold">@item.DisplayName</td>
+                        <td><partial name="_Chip" model="Ui.VerifChip(item.Status)" /></td>
+                        <td>@Ui.Names(item.Categories)</td>
+                        <td>@Ui.Names(item.Areas)</td>
+                        <td class="text-nowrap" dir="ltr">@Ui.Date(item.SubmittedAt)</td>
+                        <td class="text-nowrap" dir="ltr">@Ui.Date(item.ReviewedAt)</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-primary" asp-controller="Verification" asp-action="Details" asp-route-id="@item.WorkerId">
+                                <i class="bi bi-eye"></i> فتح الملف
+                            </a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel-foot">
+            <span class="text-muted small">الإجمالي: @Model.Page.Total</span>
+        </div>
+        <partial name="_Pager" model="pager" />
+    }
+</section>

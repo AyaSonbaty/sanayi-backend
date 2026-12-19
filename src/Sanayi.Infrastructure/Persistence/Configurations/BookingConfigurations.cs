@@ -73,6 +73,25 @@ public class BookingEventConfiguration : IEntityTypeConfiguration<BookingEvent>
     }
 }
 
+public class BookingPhotoConfiguration : IEntityTypeConfiguration<BookingPhoto>
+{
+    public void Configure(EntityTypeBuilder<BookingPhoto> builder)
+    {
+        builder.ToTable("BookingPhotos");
+        builder.HasKey(p => p.Id);
+
+        builder.Property(p => p.FilePath).IsRequired().HasMaxLength(260);
+        builder.Property(p => p.OriginalName).IsRequired().HasMaxLength(255);
+        builder.Property(p => p.ContentType).IsRequired().HasMaxLength(100);
+        builder.HasIndex(p => new { p.BookingId, p.CreatedAt });
+
+        builder.HasOne(p => p.Booking)
+            .WithMany(b => b.Photos)
+            .HasForeignKey(p => p.BookingId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 public class BookingReportConfiguration : IEntityTypeConfiguration<BookingReport>
 {
     public void Configure(EntityTypeBuilder<BookingReport> builder)

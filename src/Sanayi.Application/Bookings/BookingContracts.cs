@@ -110,6 +110,9 @@ public sealed record BookingReviewDto(
     DateTime EditableUntil,
     int EditDaysLeft);
 
+/// <summary>A photo of the problem attached by the customer. The bytes come from GET /bookings/{id}/photos/{photoId}.</summary>
+public sealed record BookingPhotoDto(Guid Id, string Name, string ContentType, int SizeBytes);
+
 /// <summary>
 /// Full booking with timeline. <c>Actions</c> is what the signed-in side may do right now
 /// (accept, reject, cancel, start, complete, report, review, editReview), so the app never guesses the state machine.
@@ -141,7 +144,8 @@ public sealed record BookingDetailDto(
     BookingPartyDto Counterpart,
     IReadOnlyList<string> Actions,
     IReadOnlyList<BookingEventDto> Events,
-    BookingReviewDto? Review);
+    BookingReviewDto? Review,
+    IReadOnlyList<BookingPhotoDto> Photos);
 
 // --------------------------------------------------------------- notifications
 

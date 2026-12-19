@@ -395,6 +395,7 @@ public sealed class BookingService : IBookingService
             .Include(b => b.Category)
             .Include(b => b.Area)
             .Include(b => b.Events)
+            .Include(b => b.Photos)
             .Include(b => b.Review);
 
         if (!track) query = query.AsNoTracking();
@@ -524,6 +525,13 @@ public sealed class BookingService : IBookingService
                 ReviewRules.EditableUntil(b.Review.CreatedAt),
                 ReviewRules.DaysLeft(b.Review.CreatedAt, now));
 
+        // The worker sees the photos from the start (they help decide whether to accept); nobody else ever does.
+        var photos = b.Photos
+            .OrderBy(p => p.CreatedAt)
+            .ThenBy(p => p.Id)
+            .Select(p => new BookingPhotoDto(p.Id, p.OriginalName, p.ContentType, p.SizeBytes))
+            .ToList();
+
         return new BookingDetailDto(
             b.Id,
             b.Status.ToString(),
@@ -555,6 +563,7 @@ public sealed class BookingService : IBookingService
                 b.Review is not null,
                 b.Review is not null && ReviewRules.CanEdit(b.Review.CreatedAt, now)),
             events,
-            review);
+            review,
+            photos);
     }
 }

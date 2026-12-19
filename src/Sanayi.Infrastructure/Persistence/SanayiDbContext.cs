@@ -21,6 +21,7 @@ public class SanayiDbContext : DbContext
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<BookingEvent> BookingEvents => Set<BookingEvent>();
     public DbSet<BookingReport> BookingReports => Set<BookingReport>();
+    public DbSet<BookingPhoto> BookingPhotos => Set<BookingPhoto>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Notification> Notifications => Set<Notification>();
 

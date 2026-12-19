@@ -1,5 +1,7 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -79,6 +81,48 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
+// ---- Brute-force protection ----
+// Every /api/v1/auth/* call (login, admin login, codes, reset, refresh) shares one budget per client address.
+// Past it the answer is 429 with the stable code "too_many_requests" and a Retry-After header.
+// Change the number with "RateLimiting:AuthPerMinute" in appsettings (default 20 a minute).
+var authPerMinute = builder.Configuration.GetValue<int?>("RateLimiting:AuthPerMinute") ?? 20;
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+    {
+        if (!httpContext.Request.Path.StartsWithSegments("/api/v1/auth"))
+            return RateLimitPartition.GetNoLimiter("other");
+
+        var client = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(client, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = authPerMinute,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        });
+    });
+
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        var response = context.HttpContext.Response;
+        response.StatusCode = StatusCodes.Status429TooManyRequests;
+        response.ContentType = "application/problem+json";
+
+        var retryAfterSeconds = 60;
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
+
+        response.Headers["Retry-After"] = retryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        await response.WriteAsync(
+            "{\"status\":429,\"code\":\"" + ErrorCodes.TooManyRequests + "\",\"retryAfterSeconds\":" + retryAfterSeconds + "}",
+            cancellationToken);
+    };
+});
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -125,6 +169,7 @@ if (app.Environment.IsDevelopment())
 }
 
 // No HTTPS redirection in v1: the app talks to http://10.0.2.2:5000 (emulator) or the laptop's LAN IP.
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

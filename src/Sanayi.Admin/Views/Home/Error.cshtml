@@ -1,0 +1,14 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "حدث خطأ";
+}
+<div class="empty-state">
+    <i class="bi bi-exclamation-triangle"></i>
+    <h1 class="h4">حدث خطأ غير متوقع</h1>
+    <p class="text-muted">حاول مرة أخرى، وإن تكرر الخطأ راجع نافذة الـ terminal التي يعمل فيها Sanayi.Admin.</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="small text-muted">رقم الطلب: <code dir="ltr">@Model.RequestId</code></p>
+    }
+    <a class="btn btn-primary" asp-controller="Home" asp-action="Index">العودة للوحة التحكم</a>
+</div>

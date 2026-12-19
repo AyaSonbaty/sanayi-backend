@@ -1,0 +1,201 @@
+@model WorkerFileViewModel
+@{
+    var f = Model.File;
+    ViewData["Title"] = "ملف " + f.DisplayName;
+    var canDecide = f.Status == "UnderReview";
+}
+
+<div class="page-head d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div>
+        <a class="back-link" asp-controller="Verification" asp-action="Index"><i class="bi bi-arrow-right"></i> العودة للطابور</a>
+        <h1 class="mb-1">@f.DisplayName</h1>
+        <partial name="_Chip" model="Ui.VerifChip(f.Status)" />
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="panel mb-4">
+            <div class="panel-head"><h2>بيانات الصنايعي</h2></div>
+            <div class="panel-body">
+                <dl class="info-grid mb-0">
+                    <div><dt>الخبرة</dt><dd>@f.YearsExperience سنة</dd></div>
+                    <div><dt>السعر يبدأ من</dt><dd>@f.PriceFrom ج.م</dd></div>
+                    <div><dt>التخصصات</dt><dd>@Ui.Names(f.Categories)</dd></div>
+                    <div><dt>المناطق</dt><dd>@Ui.Names(f.Areas)</dd></div>
+                    <div><dt>تاريخ الإرسال</dt><dd dir="ltr" class="text-end">@Ui.Date(f.SubmittedAt)</dd></div>
+                    <div><dt>تاريخ القرار</dt><dd dir="ltr" class="text-end">@Ui.Date(f.ReviewedAt)</dd></div>
+                </dl>
+
+                @if (!string.IsNullOrWhiteSpace(f.Bio))
+                {
+                    <hr />
+                    <h3 class="h6">نبذة</h3>
+                    <p class="mb-0 pre-wrap">@f.Bio</p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(f.AdminNote))
+                {
+                    <hr />
+                    <div class="note-box note-correction">
+                        <div class="fw-semibold mb-1"><i class="bi bi-pencil-square"></i> ملاحظة الإدارة على الملف</div>
+                        <div class="pre-wrap">@f.AdminNote</div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(f.RejectionReason))
+                {
+                    <hr />
+                    <div class="note-box note-rejected">
+                        <div class="fw-semibold mb-1"><i class="bi bi-x-circle"></i> سبب الرفض</div>
+                        <div class="pre-wrap">@f.RejectionReason</div>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>المستندات (@f.Documents.Count)</h2>
+                @if (canDecide)
+                {
+                    <span class="small text-muted">لطلب إعادة رفع مستند علّم عليه ثم اضغط «طلب تعديل».</span>
+                }
+            </div>
+
+            @if (f.Documents.Count == 0)
+            {
+                <div class="empty-state">
+                    <i class="bi bi-file-earmark"></i>
+                    <p class="mb-0">لم يرفع الصنايعي أي مستند.</p>
+                </div>
+            }
+            else
+            {
+                <div class="panel-body">
+                    <div class="row g-3">
+                        @for (var i = 0; i < f.Documents.Count; i++)
+                        {
+                            var doc = f.Documents[i];
+                            var viewUrl = Url.Action("Document", "Verification", new { id = f.WorkerId, docId = doc.Id });
+                            var downloadUrl = Url.Action("Document", "Verification", new { id = f.WorkerId, docId = doc.Id, download = true });
+                            <div class="col-md-6">
+                                <article class="doc-card">
+                                    <div class="doc-preview">
+                                        @if (Ui.IsImage(doc.ContentType) && doc.ContentType != "image/svg+xml")
+                                        {
+                                            <a href="@viewUrl" target="_blank" rel="noopener" title="فتح بالحجم الكامل">
+                                                <img src="@viewUrl" alt="@Ui.DocTypeLabel(doc.Type)" loading="lazy" />
+                                            </a>
+                                        }
+                                        else if (Ui.IsPdf(doc.ContentType))
+                                        {
+                                            <a href="@viewUrl" target="_blank" rel="noopener" class="doc-placeholder">
+                                                <i class="bi bi-file-earmark-pdf"></i><span>ملف PDF · اضغط للفتح</span>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <div class="doc-placeholder">
+                                                <i class="bi bi-file-earmark"></i><span>لا توجد معاينة لهذا النوع</span>
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <div class="doc-body">
+                                        <div class="d-flex align-items-start justify-content-between gap-2">
+                                            <div class="fw-semibold">@Ui.DocTypeLabel(doc.Type)</div>
+                                            <partial name="_Chip" model="Ui.DocChip(doc.Status)" />
+                                        </div>
+                                        <div class="small text-muted text-truncate" dir="ltr" title="@doc.OriginalName">@doc.OriginalName</div>
+                                        <div class="small text-muted">@Ui.Size(doc.SizeBytes) · <span dir="ltr">@Ui.Date(doc.UploadedAt)</span></div>
+
+                                        @if (!string.IsNullOrWhiteSpace(doc.Note))
+                                        {
+                                            <div class="small mt-2 note-box note-correction py-1 px-2">@doc.Note</div>
+                                        }
+
+                                        <div class="d-flex gap-2 mt-2">
+                                            <a class="btn btn-sm btn-outline-secondary" href="@viewUrl" target="_blank" rel="noopener">
+                                                <i class="bi bi-box-arrow-up-right"></i> فتح
+                                            </a>
+                                            <a class="btn btn-sm btn-outline-secondary" href="@downloadUrl">
+                                                <i class="bi bi-download"></i> تنزيل
+                                            </a>
+                                        </div>
+
+                                        @if (canDecide)
+                                        {
+                                            <div class="correction-pick">
+                                                <input type="hidden" form="correctionForm" name="Docs[@i].Id" value="@doc.Id" />
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" form="correctionForm"
+                                                           name="Docs[@i].Selected" value="true" id="sel-@i" />
+                                                    <label class="form-check-label" for="sel-@i">طلب إعادة رفع هذا المستند</label>
+                                                </div>
+                                                <input type="text" class="form-control form-control-sm mt-1" form="correctionForm"
+                                                       name="Docs[@i].Note" maxlength="200" placeholder="سبب إعادة الرفع (اختياري)" />
+                                            </div>
+                                        }
+                                    </div>
+                                </article>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <aside class="panel decision-panel">
+            <div class="panel-head"><h2>القرار</h2></div>
+            <div class="panel-body">
+                @if (canDecide)
+                {
+                    <form asp-controller="Verification" asp-action="Approve" asp-route-id="@f.WorkerId" method="post"
+                          data-confirm="توثيق هذا الصنايعي وإظهاره للعملاء في البحث؟">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-patch-check"></i> توثيق الصنايعي
+                        </button>
+                    </form>
+
+                    <hr />
+
+                    <form id="correctionForm" asp-controller="Verification" asp-action="RequestCorrection" asp-route-id="@f.WorkerId"
+                          method="post" data-confirm="إرسال طلب التعديل للصنايعي؟">
+                        <label for="note" class="form-label fw-semibold">ملاحظة للصنايعي (اختيارية)</label>
+                        <textarea id="note" name="Note" rows="3" maxlength="200" class="form-control"
+                                  placeholder="مثال: صورة البطاقة غير واضحة"></textarea>
+                        <div class="form-text">علّم على المستندات المطلوب إعادة رفعها من البطاقات.</div>
+                        <button type="submit" class="btn btn-outline-secondary w-100 mt-2">
+                            <i class="bi bi-pencil-square"></i> طلب تعديل
+                        </button>
+                    </form>
+
+                    <hr />
+
+                    <form asp-controller="Verification" asp-action="Reject" asp-route-id="@f.WorkerId" method="post"
+                          data-confirm="رفض هذا الطلب؟ سيظهر السبب للصنايعي.">
+                        <label for="reason" class="form-label fw-semibold">سبب الرفض</label>
+                        <textarea id="reason" name="reason" rows="3" maxlength="500" class="form-control" required
+                                  placeholder="اكتب سببًا واضحًا يراه الصنايعي"></textarea>
+                        <button type="submit" class="btn btn-outline-danger w-100 mt-2">
+                            <i class="bi bi-x-circle"></i> رفض الطلب
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="text-muted">الحالة الحالية:</span>
+                        <partial name="_Chip" model="Ui.VerifChip(f.Status)" />
+                    </div>
+                    <p class="small text-muted mb-0">
+                        القرارات تُتخذ فقط على الملفات «قيد المراجعة». إذا أعاد الصنايعي إرسال ملفه بعد التعديل سيعود إلى الطابور.
+                    </p>
+                }
+            </div>
+        </aside>
+    </div>
+</div>

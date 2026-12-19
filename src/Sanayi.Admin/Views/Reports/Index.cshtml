@@ -1,0 +1,120 @@
+@model ReportsViewModel
+@{
+    ViewData["Title"] = "البلاغات";
+    var pager = new PagerModel(
+        Model.PageNumber,
+        Model.TotalPages,
+        p => Url.Action("Index", "Reports", new { page = p }));
+}
+
+<div class="page-head">
+    <h1>البلاغات</h1>
+    <p>بلاغات المستخدمين على الحجوزات. يمكنك إيقاف الحساب المُبلَّغ عنه أو إعادة تفعيله. حسابات الإدارة لا تُوقَف.</p>
+</div>
+
+<section class="panel">
+    <div class="panel-head">
+        <h2>كل البلاغات (@Model.Page.Total)</h2>
+    </div>
+
+    @if (Model.LoadError != null)
+    {
+        <div class="alert alert-danger m-3 d-flex align-items-start gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle"></i><div>@Model.LoadError</div>
+        </div>
+    }
+    else if (Model.Page.Items.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-flag"></i>
+            <p class="mb-0">لا توجد بلاغات.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 reports-table">
+                <thead>
+                <tr>
+                    <th>التاريخ</th>
+                    <th>الحجز</th>
+                    <th>نص البلاغ</th>
+                    <th>المُبلِّغ</th>
+                    <th>المُبلَّغ عنه</th>
+                    <th class="text-end"></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var r in Model.Page.Items)
+                {
+                    <tr>
+                        <td class="text-nowrap" dir="ltr">@Ui.Date(r.CreatedAt)</td>
+                        <td>
+                            <div class="fw-semibold">@Ui.CategoryName(r)</div>
+                            <partial name="_Chip" model="Ui.BookingChip(r.BookingStatus)" />
+                            @if (!string.IsNullOrWhiteSpace(r.BookingDescription))
+                            {
+                                <div class="small text-muted clamp-2 mt-1">@r.BookingDescription</div>
+                            }
+                        </td>
+                        <td class="report-msg pre-wrap">@r.Message</td>
+                        <td>
+                            @if (r.Reporter is { } reporter)
+                            {
+                                <div class="fw-semibold">@reporter.Name</div>
+                                <div class="small text-muted">@Ui.RoleLabel(reporter.Role)</div>
+                                <partial name="_Chip" model="Ui.AccountChip(reporter)" />
+                            }
+                        </td>
+                        <td>
+                            @if (r.Reported is { } reported)
+                            {
+                                <div class="fw-semibold">@reported.Name</div>
+                                <div class="small text-muted">@Ui.RoleLabel(reported.Role)</div>
+                                <partial name="_Chip" model="Ui.AccountChip(reported)" />
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (r.Reported is { } target)
+                            {
+                                if (target.IsDeleted)
+                                {
+                                    <span class="small text-muted">حساب محذوف</span>
+                                }
+                                else if (string.Equals(target.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="small text-muted">حساب إدارة</span>
+                                }
+                                else if (target.IsActive)
+                                {
+                                    <form asp-controller="Reports" asp-action="Suspend" method="post"
+                                          data-confirm="إيقاف حساب (@(target.Name))؟ لن يتمكن من استخدام التطبيق حتى تعيد تفعيله.">
+                                        <input type="hidden" name="userId" value="@target.UserId" />
+                                        <input type="hidden" name="page" value="@Model.PageNumber" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">
+                                            <i class="bi bi-person-x"></i> إيقاف الحساب
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-controller="Reports" asp-action="Reactivate" method="post"
+                                          data-confirm="إعادة تفعيل حساب (@(target.Name))؟">
+                                        <input type="hidden" name="userId" value="@target.UserId" />
+                                        <input type="hidden" name="page" value="@Model.PageNumber" />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">
+                                            <i class="bi bi-person-check"></i> إعادة التفعيل
+                                        </button>
+                                    </form>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <partial name="_Pager" model="pager" />
+    }
+</section>

@@ -21,6 +21,10 @@ public static class ErrorCodes
     public const string InvalidRefreshToken = "invalid_refresh_token";
     public const string EmailSendFailed = "email_send_failed";
 
+    // Account deletion and request limits
+    public const string AccountHasActiveBookings = "account_has_active_bookings";
+    public const string TooManyRequests = "too_many_requests";
+
     // One-time email code (responses also carry attemptsLeft / retryAfterSeconds)
     public const string OtpInvalid = "otp_invalid";
     public const string OtpExpired = "otp_expired";
@@ -35,6 +39,10 @@ public static class ErrorCodes
     // Workers and bookings
     public const string WorkerNotAvailable = "worker_not_available";
     public const string BookingInvalidTransition = "booking_invalid_transition";
+    public const string BookingPhotoLimit = "booking_photo_limit";
+
+    // Admin moderation: a deleted account cannot be suspended or restored
+    public const string AccountDeleted = "account_deleted";
 
     // Reviews
     public const string ReviewNotAllowed = "review_not_allowed";

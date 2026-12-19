@@ -41,5 +41,6 @@ public class Booking
 
     public ICollection<BookingEvent> Events { get; set; } = new List<BookingEvent>();
     public ICollection<BookingReport> Reports { get; set; } = new List<BookingReport>();
+    public ICollection<BookingPhoto> Photos { get; set; } = new List<BookingPhoto>();
     public Review? Review { get; set; }
 }

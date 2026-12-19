@@ -1,0 +1,173 @@
+@model CategoriesViewModel
+@{
+    ViewData["Title"] = "التصنيفات";
+    var formError = ViewData["FormError"] as string;
+}
+
+<div class="page-head">
+    <h1>التصنيفات</h1>
+    <p>تعطيل تصنيف يخفيه من الاختيار الجديد ولا يؤثر على الحجوزات الحالية. التصنيفات الأساسية تحتفظ بأيقوناتها الثابتة.</p>
+</div>
+
+<section class="panel mb-4">
+    <div class="panel-head"><h2>إضافة تصنيف</h2></div>
+    <div class="panel-body">
+        @if (!string.IsNullOrEmpty(formError))
+        {
+            <div class="alert alert-danger d-flex align-items-start gap-2" role="alert">
+                <i class="bi bi-exclamation-triangle"></i><div>@formError</div>
+            </div>
+        }
+
+        <form asp-controller="Categories" asp-action="Create" method="post" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="newNameAr" class="form-label">الاسم بالعربية</label>
+                <input id="newNameAr" name="NameAr" class="form-control" maxlength="30" required value="@Model.NewForm.NameAr" />
+            </div>
+            <div class="col-md-3">
+                <label for="newNameEn" class="form-label">الاسم بالإنجليزية</label>
+                <input id="newNameEn" name="NameEn" class="form-control" dir="ltr" maxlength="30" required value="@Model.NewForm.NameEn" />
+            </div>
+            <div class="col-md-4">
+                <label for="newIcon" class="form-label">الأيقونة</label>
+                <select id="newIcon" name="IconName" class="form-select" required>
+                    @foreach (var icon in CategoriesViewModel.Icons)
+                    {
+                        <option value="@icon" selected="@(icon == Model.NewForm.IconName)">@Ui.IconLabel(icon)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> إضافة</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>كل التصنيفات (@Model.Items.Count)</h2></div>
+
+    @if (Model.LoadError != null)
+    {
+        <div class="alert alert-danger m-3 d-flex align-items-start gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle"></i><div>@Model.LoadError</div>
+        </div>
+    }
+    else if (Model.Items.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-tags"></i>
+            <p class="mb-0">لا توجد تصنيفات بعد.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                <tr>
+                    <th style="width:70px">الترتيب</th>
+                    <th>التصنيف</th>
+                    <th>بالإنجليزية</th>
+                    <th>النوع</th>
+                    <th>الحالة</th>
+                    <th class="text-end"></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var c in Model.Items)
+                {
+                    <tr class="@(c.IsActive ? "" : "row-muted")">
+                        <td class="text-muted">@c.SortOrder</td>
+                        <td>
+                            <span class="cat-icon"><i class="bi bi-@Ui.IconBi(c.IconName)"></i></span>
+                            <span class="fw-semibold">@c.NameAr</span>
+                        </td>
+                        <td dir="ltr" class="text-end">@c.NameEn</td>
+                        <td>
+                            @if (c.IsBase)
+                            {
+                                <span class="chip chip-accepted"><i class="bi bi-lock"></i>أساسي</span>
+                            }
+                            else
+                            {
+                                <span class="chip chip-cancelled"><i class="bi bi-plus-lg"></i>مضاف</span>
+                            }
+                        </td>
+                        <td>
+                            @if (c.IsActive)
+                            {
+                                <span class="chip chip-completed"><i class="bi bi-check-circle"></i>نشط</span>
+                            }
+                            else
+                            {
+                                <span class="chip chip-cancelled"><i class="bi bi-slash-circle"></i>معطّل</span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    data-bs-toggle="modal" data-bs-target="#editCategoryModal"
+                                    data-id="@c.Id" data-name-ar="@c.NameAr" data-name-en="@c.NameEn"
+                                    data-icon="@c.IconName" data-base="@(c.IsBase ? "1" : "0")">
+                                <i class="bi bi-pencil"></i> تعديل
+                            </button>
+
+                            <form asp-controller="Categories" asp-action="SetActive" method="post" class="d-inline"
+                                  data-confirm="@(c.IsActive ? "تعطيل هذا التصنيف؟ لن يظهر في الاختيار الجديد." : "تفعيل هذا التصنيف؟")">
+                                <input type="hidden" name="id" value="@c.Id" />
+                                <input type="hidden" name="isActive" value="@(c.IsActive ? "false" : "true")" />
+                                @if (c.IsActive)
+                                {
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-toggle-off"></i> تعطيل</button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-toggle-on"></i> تفعيل</button>
+                                }
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="modal fade" id="editCategoryModal" tabindex="-1" aria-labelledby="editCategoryTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" asp-controller="Categories" asp-action="Edit" method="post">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="editCategoryTitle">تعديل التصنيف</h2>
+                <button type="button" class="btn-close ms-0 me-auto" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" id="editId" />
+
+                <div class="mb-3">
+                    <label for="editNameAr" class="form-label">الاسم بالعربية</label>
+                    <input id="editNameAr" name="NameAr" class="form-control" maxlength="30" required />
+                </div>
+                <div class="mb-3">
+                    <label for="editNameEn" class="form-label">الاسم بالإنجليزية</label>
+                    <input id="editNameEn" name="NameEn" class="form-control" dir="ltr" maxlength="30" required />
+                </div>
+                <div class="mb-1">
+                    <label for="editIcon" class="form-label">الأيقونة</label>
+                    <select id="editIcon" name="IconName" class="form-select">
+                        @foreach (var icon in CategoriesViewModel.Icons)
+                        {
+                            <option value="@icon">@Ui.IconLabel(icon)</option>
+                        }
+                    </select>
+                    <input type="hidden" name="IconName" id="editIconFixed" disabled />
+                    <div class="form-text d-none" id="editIconNote">هذا تصنيف أساسي وأيقونته ثابتة.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <button type="submit" class="btn btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>

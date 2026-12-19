@@ -1,0 +1,106 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "لوحة التحكم";
+}
+
+<div class="page-head">
+    <h1>لوحة التحكم</h1>
+    <p>نظرة سريعة على ما يحتاج إلى مراجعتك.</p>
+</div>
+
+@if (Model.LoadError != null)
+{
+    <div class="alert alert-danger d-flex align-items-start gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle"></i><div>@Model.LoadError</div>
+    </div>
+}
+else if (Model.Data is { } d)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl">
+            <a class="stat-card stat-link" asp-controller="Verification" asp-action="Index">
+                <span class="stat-icon stat-warn"><i class="bi bi-clock-history"></i></span>
+                <span class="stat-num">@d.PendingCount</span>
+                <span class="stat-label">طلبات قيد المراجعة</span>
+            </a>
+        </div>
+        <div class="col-6 col-xl">
+            <div class="stat-card">
+                <span class="stat-icon"><i class="bi bi-patch-check"></i></span>
+                <span class="stat-num">@d.ApprovedWorkers</span>
+                <span class="stat-label">صنايعية موثّقون</span>
+            </div>
+        </div>
+        <div class="col-6 col-xl">
+            <a class="stat-card stat-link" asp-controller="Categories" asp-action="Index">
+                <span class="stat-icon"><i class="bi bi-tags"></i></span>
+                <span class="stat-num">@d.ActiveCategories</span>
+                <span class="stat-label">تصنيفات نشطة</span>
+            </a>
+        </div>
+        <div class="col-6 col-xl">
+            <div class="stat-card">
+                <span class="stat-icon"><i class="bi bi-calendar-check"></i></span>
+                <span class="stat-num">@d.BookingsThisMonth</span>
+                <span class="stat-label">حجوزات هذا الشهر</span>
+            </div>
+        </div>
+        @if (Model.ReportsTotal is { } reports)
+        {
+            <div class="col-12 col-xl">
+                <a class="stat-card stat-link" asp-controller="Reports" asp-action="Index">
+                    <span class="stat-icon stat-danger"><i class="bi bi-flag"></i></span>
+                    <span class="stat-num">@reports</span>
+                    <span class="stat-label">بلاغات</span>
+                </a>
+            </div>
+        }
+    </div>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>بانتظار المراجعة</h2>
+            <a class="btn btn-sm btn-outline-primary" asp-controller="Verification" asp-action="Index">عرض كل الطلبات</a>
+        </div>
+
+        @if (d.Pending.Count == 0)
+        {
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <p class="mb-0">لا توجد طلبات توثيق بانتظار المراجعة.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th>الصنايعي</th>
+                        <th>التخصصات</th>
+                        <th>المناطق</th>
+                        <th>تاريخ الإرسال</th>
+                        <th class="text-end"></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var item in d.Pending)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.DisplayName</td>
+                            <td>@Ui.Names(item.Categories)</td>
+                            <td>@Ui.Names(item.Areas)</td>
+                            <td class="text-nowrap" dir="ltr">@Ui.Date(item.SubmittedAt)</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-primary" asp-controller="Verification" asp-action="Details" asp-route-id="@item.WorkerId">
+                                    <i class="bi bi-eye"></i> مراجعة الملف
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

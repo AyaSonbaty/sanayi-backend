@@ -159,6 +159,43 @@ namespace Sanayi.Infrastructure.Migrations
                     b.ToTable("BookingEvents", (string)null);
                 });
 
+            modelBuilder.Entity("Sanayi.Domain.Entities.BookingPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId", "CreatedAt");
+
+                    b.ToTable("BookingPhotos", (string)null);
+                });
+
             modelBuilder.Entity("Sanayi.Domain.Entities.BookingReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -635,6 +672,17 @@ namespace Sanayi.Infrastructure.Migrations
                     b.Navigation("Booking");
                 });
 
+            modelBuilder.Entity("Sanayi.Domain.Entities.BookingPhoto", b =>
+                {
+                    b.HasOne("Sanayi.Domain.Entities.Booking", "Booking")
+                        .WithMany("Photos")
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+                });
+
             modelBuilder.Entity("Sanayi.Domain.Entities.BookingReport", b =>
                 {
                     b.HasOne("Sanayi.Domain.Entities.Booking", "Booking")
@@ -787,6 +835,8 @@ namespace Sanayi.Infrastructure.Migrations
             modelBuilder.Entity("Sanayi.Domain.Entities.Booking", b =>
                 {
                     b.Navigation("Events");
+
+                    b.Navigation("Photos");
 
                     b.Navigation("Reports");
 

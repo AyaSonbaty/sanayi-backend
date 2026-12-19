@@ -1,0 +1,54 @@
+@model LoginViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>تسجيل دخول الإدارة · صنايعي</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.rtl.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="login-body">
+<main class="login-card">
+    <div class="login-brand">
+        <span class="brand-mark brand-mark-lg"><i class="bi bi-tools"></i></span>
+        <h1>صنايعي</h1>
+        <p>هذه الصفحة مخصصة لفريق إدارة صنايعي</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Error))
+    {
+        <div class="alert alert-danger d-flex align-items-start gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle"></i><div>@Model.Error</div>
+        </div>
+    }
+
+    <form asp-controller="Account" asp-action="Login" method="post" novalidate>
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+
+        <div class="mb-3">
+            <label for="email" class="form-label">البريد الإلكتروني</label>
+            <input id="email" name="email" type="email" class="form-control form-control-lg" dir="ltr"
+                   autocomplete="username" autofocus required value="@Model.Email" />
+        </div>
+
+        <div class="mb-4">
+            <label for="password" class="form-label">كلمة المرور</label>
+            <input id="password" name="password" type="password" class="form-control form-control-lg" dir="ltr"
+                   autocomplete="current-password" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-100">
+            <i class="bi bi-shield-lock"></i> دخول الإدارة
+        </button>
+    </form>
+</main>
+
+<script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

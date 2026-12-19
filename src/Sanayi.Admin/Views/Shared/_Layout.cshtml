@@ -1,0 +1,63 @@
+@{
+    var controller = (ViewContext.RouteData.Values["controller"] as string) ?? string.Empty;
+    string Active(string name) =>
+        string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty;
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] · صنايعي إدارة</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.rtl.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="app-shell">
+    <aside class="app-sidebar">
+        <a class="brand" asp-controller="Home" asp-action="Index">
+            <span class="brand-mark"><i class="bi bi-tools"></i></span>
+            <span>
+                <span class="brand-name">صنايعي</span>
+                <span class="brand-sub">لوحة الإدارة</span>
+            </span>
+        </a>
+
+        <nav class="side-nav">
+            <a class="@Active("Home")" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-speedometer2"></i><span>لوحة التحكم</span>
+            </a>
+            <a class="@Active("Verification")" asp-controller="Verification" asp-action="Index">
+                <i class="bi bi-patch-check"></i><span>طلبات التوثيق</span>
+            </a>
+            <a class="@Active("Categories")" asp-controller="Categories" asp-action="Index">
+                <i class="bi bi-tags"></i><span>التصنيفات</span>
+            </a>
+            <a class="@Active("Reports")" asp-controller="Reports" asp-action="Index">
+                <i class="bi bi-flag"></i><span>البلاغات</span>
+            </a>
+        </nav>
+
+        <div class="side-user">
+            <div class="side-user-name"><i class="bi bi-person-circle"></i> @User.Identity?.Name</div>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit" class="btn btn-sm btn-outline-secondary w-100">
+                    <i class="bi bi-box-arrow-left"></i> تسجيل الخروج
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="app-main">
+        <partial name="_Alerts" />
+        @RenderBody()
+    </main>
+</div>
+
+<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

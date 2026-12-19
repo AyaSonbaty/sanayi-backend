@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Sanayi.Application.Abstractions;
 using Sanayi.Application.Account;
+using Sanayi.Application.Admin;
 using Sanayi.Application.Auth;
 using Sanayi.Application.Bookings;
 using Sanayi.Application.Catalog;
@@ -45,11 +46,13 @@ public static class DependencyInjection
         // Discovery, bookings and notifications
         services.AddScoped<IDiscoveryService, DiscoveryService>();
         services.AddScoped<IBookingService, BookingService>();
+        services.AddScoped<IBookingPhotoService, BookingPhotoService>();
         services.AddScoped<INotificationService, NotificationService>();
 
         // Reviews, account settings and category management
         services.AddScoped<IReviewService, ReviewService>();
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IAccountDeletionService, AccountDeletionService>();
         services.AddScoped<IAdminCategoryService, AdminCategoryService>();
 
         // Development helper behind POST /api/v1/dev/seed-demo (the endpoint answers 404 outside Development)
@@ -61,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<IWorkerDocumentService, WorkerDocumentService>();
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddScoped<IAdminVerificationService, AdminVerificationService>();
+        services.AddScoped<IAdminModerationService, AdminModerationService>();
 
         // No SMTP host configured -> emails are only logged. With a host -> real email through MailKit.
         if (string.IsNullOrWhiteSpace(configuration["Smtp:Host"]))
