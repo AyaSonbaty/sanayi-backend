@@ -38,7 +38,8 @@ public sealed record AdminWorkerFileDto(
     DateTime? ReviewedAt,
     string? AdminNote,
     string? RejectionReason,
-    IReadOnlyList<WorkerDocumentDto> Documents);
+    IReadOnlyList<WorkerDocumentDto> Documents,
+    bool HasPhoto);
 
 public sealed record CorrectionDocumentRequest(Guid? Id, string? Note);
 
@@ -56,6 +57,9 @@ public interface IAdminVerificationService
     Task<AdminWorkerFileDto> GetFileAsync(Guid workerId, CancellationToken ct);
 
     Task<FileDownload> OpenDocumentAsync(Guid workerId, Guid documentId, CancellationToken ct);
+
+    /// <summary>The worker's profile photo, for the review screen. 404 when there is no file or no photo.</summary>
+    Task<FileDownload> OpenPhotoAsync(Guid workerId, CancellationToken ct);
 
     Task<AdminWorkerFileDto> ApproveAsync(Guid workerId, CancellationToken ct);
 

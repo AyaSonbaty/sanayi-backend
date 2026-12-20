@@ -144,6 +144,32 @@ public class VerificationController : AdminController
     /// The API protects documents with the admin's Bearer token, so the browser cannot open them
     /// directly. We fetch the bytes here and stream them back (same session cookie).
     /// </summary>
+    [HttpGet("Verification/Photo/{id:guid}")]
+    public async Task<IActionResult> Photo(Guid id, CancellationToken ct = default)
+    {
+        var res = await Api.GetWorkerPhotoAsync(id, ct);
+        if (await SessionGuardAsync(res) is { } redirect)
+        {
+            return redirect;
+        }
+
+        if (!res.Ok || res.Data == null)
+        {
+            return NotFound();
+        }
+
+        var type = res.Data.ContentType.ToLowerInvariant();
+        if (!InlineImages.Contains(type))
+        {
+            return NotFound();
+        }
+
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers["Cache-Control"] = "private, no-store";
+        Response.Headers["Content-Security-Policy"] = "sandbox; default-src 'none'";
+        return File(res.Data.Bytes, type);
+    }
+
     [HttpGet("Verification/Document/{id:guid}/{docId:guid}")]
     public async Task<IActionResult> Document(Guid id, Guid docId, bool download = false, CancellationToken ct = default)
     {

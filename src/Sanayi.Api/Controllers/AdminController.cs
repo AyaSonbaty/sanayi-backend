@@ -35,6 +35,10 @@ public class AdminController : FileServingControllerBase
     public async Task<IActionResult> GetDocument(Guid workerId, Guid documentId, CancellationToken ct) =>
         ServeFile(await _admin.OpenDocumentAsync(workerId, documentId, ct));
 
+    [HttpGet("verification/{workerId:guid}/photo")]
+    public async Task<IActionResult> GetPhoto(Guid workerId, CancellationToken ct) =>
+        ServeFile(await _admin.OpenPhotoAsync(workerId, ct));
+
     [HttpPost("verification/{workerId:guid}/approve")]
     public async Task<ActionResult<AdminWorkerFileDto>> Approve(Guid workerId, CancellationToken ct) =>
         Ok(await _admin.ApproveAsync(workerId, ct));

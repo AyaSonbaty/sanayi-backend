@@ -1,3 +1,5 @@
+using Sanayi.Application.Workers;
+
 namespace Sanayi.Application.Bookings;
 
 /// <summary>Search and public profiles of approved workers (customers only).</summary>
@@ -16,6 +18,9 @@ public interface IDiscoveryService
 
     /// <summary>404 for a worker who is not approved (the profile simply does not exist for customers).</summary>
     Task<WorkerDetailDto> GetAsync(Guid workerId, CancellationToken ct);
+
+    /// <summary>The profile photo of an approved worker. 404 when the worker is not visible or has no photo.</summary>
+    Task<FileDownload> OpenPhotoAsync(Guid workerId, CancellationToken ct);
 
     Task<ReviewPageDto> GetReviewsAsync(Guid workerId, int page, int pageSize, CancellationToken ct);
 }

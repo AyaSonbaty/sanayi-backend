@@ -135,7 +135,8 @@ public sealed class AdminVerificationService : IAdminVerificationService
             profile.Documents
                 .OrderBy(d => d.Type)
                 .Select(WorkerAccess.ToDto)
-                .ToList());
+                .ToList(),
+            !string.IsNullOrEmpty(profile.PhotoPath));
     }
 
     public async Task<FileDownload> OpenDocumentAsync(Guid workerId, Guid documentId, CancellationToken ct)
@@ -149,6 +150,28 @@ public sealed class AdminVerificationService : IAdminVerificationService
             ?? throw new AppException(404, ErrorCodes.NotFound);
 
         return new FileDownload(stream, doc.ContentType);
+    }
+
+    public async Task<FileDownload> OpenPhotoAsync(Guid workerId, CancellationToken ct)
+    {
+        // Same rule as GetFileAsync: a Draft profile has not been submitted, so the admin cannot see it.
+        var path = await _db.WorkerProfiles
+            .AsNoTracking()
+            .Where(p => p.UserId == workerId && p.VerificationStatus != VerificationStatus.Draft)
+            .Select(p => p.PhotoPath)
+            .FirstOrDefaultAsync(ct);
+
+        if (string.IsNullOrEmpty(path)) throw new AppException(404, ErrorCodes.NotFound);
+
+        var stream = _storage.TryOpenRead(path)
+            ?? throw new AppException(404, ErrorCodes.NotFound);
+
+        // The extension was chosen from the file's magic bytes when it was saved.
+        var contentType = path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+            ? "image/png"
+            : "image/jpeg";
+
+        return new FileDownload(stream, contentType);
     }
 
     // ---------------------------------------------------------------- actions

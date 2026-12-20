@@ -81,6 +81,7 @@ public class AdminWorkerFileDto
     public string? AdminNote { get; set; }
     public string? RejectionReason { get; set; }
     public List<WorkerDocumentDto> Documents { get; set; } = new();
+    public bool HasPhoto { get; set; }
 }
 
 public class AdminCategoryDto

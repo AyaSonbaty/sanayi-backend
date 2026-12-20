@@ -8,7 +8,7 @@ namespace Sanayi.Api.Controllers;
 [ApiController]
 [Route("api/v1/workers")]
 [Authorize(Roles = "Customer")]
-public class WorkersController : ControllerBase
+public class WorkersController : FileServingControllerBase
 {
     private readonly IDiscoveryService _discovery;
 
@@ -30,6 +30,11 @@ public class WorkersController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<WorkerDetailDto>> Get(Guid id, CancellationToken ct) =>
         Ok(await _discovery.GetAsync(id, ct));
+
+    /// <summary>The worker's profile photo (approved workers only). The app sends its token, so it is never public.</summary>
+    [HttpGet("{id:guid}/photo")]
+    public async Task<IActionResult> Photo(Guid id, CancellationToken ct) =>
+        ServeFile(await _discovery.OpenPhotoAsync(id, ct));
 
     [HttpGet("{id:guid}/reviews")]
     public async Task<ActionResult<ReviewPageDto>> Reviews(

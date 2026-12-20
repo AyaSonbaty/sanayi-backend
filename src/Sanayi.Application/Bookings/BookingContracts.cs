@@ -17,7 +17,8 @@ public sealed record WorkerListItemDto(
     decimal RatingAvg,
     int RatingCount,
     int PriceFrom,
-    int YearsExperience);
+    int YearsExperience,
+    bool HasPhoto);
 
 public sealed record WorkerPageDto(IReadOnlyList<WorkerListItemDto> Items, int Total);
 
@@ -41,7 +42,8 @@ public sealed record WorkerDetailDto(
     int RatingCount,
     IReadOnlyList<CategoryRefDto> Categories,
     IReadOnlyList<AreaRefDto> Areas,
-    IReadOnlyList<ReviewItemDto> RecentReviews);
+    IReadOnlyList<ReviewItemDto> RecentReviews,
+    bool HasPhoto);
 
 // -------------------------------------------------------------------- bookings
 

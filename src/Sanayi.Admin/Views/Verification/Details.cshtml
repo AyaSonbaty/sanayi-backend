@@ -18,6 +18,16 @@
         <section class="panel mb-4">
             <div class="panel-head"><h2>بيانات الصنايعي</h2></div>
             <div class="panel-body">
+                @if (f.HasPhoto)
+                {
+                    <div class="mb-3">
+                        <a href="@Url.Action("Photo", "Verification", new { id = f.WorkerId })" target="_blank" rel="noopener" title="فتح الصورة بالحجم الكامل">
+                            <img src="@Url.Action("Photo", "Verification", new { id = f.WorkerId })" alt="الصورة الشخصية"
+                                 width="96" height="96" class="rounded-circle border" style="object-fit:cover" />
+                        </a>
+                    </div>
+                }
+
                 <dl class="info-grid mb-0">
                     <div><dt>الخبرة</dt><dd>@f.YearsExperience سنة</dd></div>
                     <div><dt>السعر يبدأ من</dt><dd>@f.PriceFrom ج.م</dd></div>

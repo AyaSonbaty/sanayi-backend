@@ -98,12 +98,17 @@ public sealed class ApiClient
     public Task<ApiResult<object>> RejectAsync(Guid workerId, string reason, CancellationToken ct = default) =>
         CallAsync<object>(HttpMethod.Post, $"admin/verification/{workerId}/reject", new RejectBody(reason), true, ct);
 
-    public async Task<ApiResult<FileBlob>> GetDocumentAsync(Guid workerId, Guid documentId, CancellationToken ct = default)
+    public Task<ApiResult<FileBlob>> GetWorkerPhotoAsync(Guid workerId, CancellationToken ct = default) =>
+        GetFileAsync($"admin/verification/{workerId}/photo", ct);
+
+    public Task<ApiResult<FileBlob>> GetDocumentAsync(Guid workerId, Guid documentId, CancellationToken ct = default) =>
+        GetFileAsync($"admin/verification/{workerId}/documents/{documentId}", ct);
+
+    private async Task<ApiResult<FileBlob>> GetFileAsync(string path, CancellationToken ct)
     {
         try
         {
-            using var resp = await SendAsync(
-                HttpMethod.Get, $"admin/verification/{workerId}/documents/{documentId}", null, true, ct);
+            using var resp = await SendAsync(HttpMethod.Get, path, null, true, ct);
             if (!resp.IsSuccessStatusCode)
             {
                 return await FailAsync<FileBlob>(resp, ct);

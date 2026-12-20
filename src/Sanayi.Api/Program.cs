@@ -150,13 +150,17 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// Development: create/upgrade the database and seed it on start.
-if (app.Environment.IsDevelopment())
+// Development: always create/upgrade the database and seed demo data.
+// Hosted: only when the host sets Database__AutoMigrate=true.
+// That creates the tables and the base data (admin, categories, areas), never demo data.
+var autoMigrate = app.Configuration.GetValue<bool>("Database:AutoMigrate");
+if (app.Environment.IsDevelopment() || autoMigrate)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<SanayiDbContext>();
     await db.Database.MigrateAsync();
-    await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync(includeDemoData: true);
+    await scope.ServiceProvider.GetRequiredService<DbSeeder>()
+        .SeedAsync(includeDemoData: app.Environment.IsDevelopment());
 }
 
 app.UseExceptionHandler();

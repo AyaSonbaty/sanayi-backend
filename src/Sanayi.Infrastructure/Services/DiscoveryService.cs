@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Sanayi.Application.Abstractions;
 using Sanayi.Application.Bookings;
 using Sanayi.Application.Common;
+using Sanayi.Application.Workers;
 using Sanayi.Domain.Enums;
 using Sanayi.Infrastructure.Persistence;
 
@@ -16,8 +18,13 @@ public sealed class DiscoveryService : IDiscoveryService
     private const int RecentReviewCount = 3;
 
     private readonly SanayiDbContext _db;
+    private readonly IFileStorage _storage;
 
-    public DiscoveryService(SanayiDbContext db) => _db = db;
+    public DiscoveryService(SanayiDbContext db, IFileStorage storage)
+    {
+        _db = db;
+        _storage = storage;
+    }
 
     public async Task<WorkerPageDto> SearchAsync(
         Guid? categoryId,
@@ -79,6 +86,7 @@ public sealed class DiscoveryService : IDiscoveryService
                 p.RatingCount,
                 p.PriceFrom,
                 p.YearsExperience,
+                HasPhoto = p.PhotoPath != null && p.PhotoPath != "",
                 Categories = p.Categories
                     .Where(c => c.Category.IsActive)
                     .OrderBy(c => c.Category.SortOrder)
@@ -100,7 +108,8 @@ public sealed class DiscoveryService : IDiscoveryService
                 r.RatingAvg,
                 r.RatingCount,
                 r.PriceFrom,
-                r.YearsExperience))
+                r.YearsExperience,
+                r.HasPhoto))
             .ToList();
 
         return new WorkerPageDto(items, total);
@@ -122,6 +131,7 @@ public sealed class DiscoveryService : IDiscoveryService
                 p.PriceFrom,
                 p.RatingAvg,
                 p.RatingCount,
+                HasPhoto = p.PhotoPath != null && p.PhotoPath != "",
                 Categories = p.Categories
                     .Where(c => c.Category.IsActive)
                     .OrderBy(c => c.Category.SortOrder)
@@ -148,7 +158,32 @@ public sealed class DiscoveryService : IDiscoveryService
             row.RatingCount,
             row.Categories.Select(c => new CategoryRefDto(c.Id, c.NameAr, c.NameEn, c.IconName)).ToList(),
             row.Areas.Select(a => new AreaRefDto(a.Id, a.NameAr, a.NameEn)).ToList(),
-            recent);
+            recent,
+            row.HasPhoto);
+    }
+
+    public async Task<FileDownload> OpenPhotoAsync(Guid workerId, CancellationToken ct)
+    {
+        // Same visibility rule as the profile: a worker who is not approved and active does not exist here.
+        var path = await _db.WorkerProfiles
+            .AsNoTracking()
+            .Where(p => p.UserId == workerId &&
+                        p.VerificationStatus == VerificationStatus.Approved &&
+                        p.User.IsActive)
+            .Select(p => p.PhotoPath)
+            .FirstOrDefaultAsync(ct);
+
+        if (string.IsNullOrEmpty(path)) throw new AppException(404, ErrorCodes.NotFound);
+
+        var stream = _storage.TryOpenRead(path)
+            ?? throw new AppException(404, ErrorCodes.NotFound);
+
+        // The extension was chosen from the file's magic bytes when it was saved.
+        var contentType = path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+            ? "image/png"
+            : "image/jpeg";
+
+        return new FileDownload(stream, contentType);
     }
 
     public async Task<ReviewPageDto> GetReviewsAsync(Guid workerId, int page, int pageSize, CancellationToken ct)
